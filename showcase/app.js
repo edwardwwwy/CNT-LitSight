@@ -74,7 +74,7 @@ function options(id, values) {
   byId(id).innerHTML = [...new Set(values.filter(Boolean))].sort()
     .map(v => '<option value="' + esc(v) + '"></option>').join("");
 }
-function initNumericFilter(id, recipes, exampleValue) {
+function initNumericFilter(id, recipes) {
   const counts = new Map();
   for (const recipe of recipes) {
     const values = new Set(recipe.stages.map(stage => stage[id]).filter(Number.isFinite));
@@ -91,7 +91,7 @@ function initNumericFilter(id, recipes, exampleValue) {
     const group = document.createElement("optgroup");
     group.label = label;
     for (const value of values) {
-      group.append(new Option(String(value), String(value), value === exampleValue, value === exampleValue));
+      group.append(new Option(String(value), String(value)));
     }
     select.append(group);
   }
@@ -205,17 +205,21 @@ function renderComparison() {
 }
 function initRecipes(db) {
   byId("recipe-metrics").innerHTML = metric(db.stats.papers,"papers") + metric(db.stats.runs,"indexed records");
-  initNumericFilter("temp", db.recipes, 900);
-  initNumericFilter("time", db.recipes, 30);
+  initNumericFilter("temp", db.recipes);
+  initNumericFilter("time", db.recipes);
   const cats = db.recipes.flatMap(r => r.catalysts);
   options("metal-options",cats.map(c => (c.metals ?? []).join(" + ")));
   options("support-options",cats.flatMap(c => c.supports ?? []));
   options("feed-options",db.recipes.flatMap(r => r.stages.flatMap(s => s.feeds ?? [])));
   byId("recipe-form").addEventListener("submit", e => { e.preventDefault(); search(); });
-  byId("preset").addEventListener("click", () => { byId("recipe-form").reset(); search(); });
+  byId("preset").addEventListener("click", () => {
+    byId("recipe-form").reset();
+    const example = {metals: "Fe + Mo", support: "MgO", feed: "CH4", temp: "900", time: "30", kind: "experiment", stage: "growth"};
+    for (const [id, value] of Object.entries(example)) byId(id).value = value;
+    search();
+  });
   byId("clear").addEventListener("click", () => {
-    for (const id of ["metals","support","feed","temp","time","stage","kind"]) byId(id).value = "";
-    byId("mode").value = "exact";
+    byId("recipe-form").reset();
     search();
   });
   byId("more").addEventListener("click", () => {limit += 8; renderPapers();});

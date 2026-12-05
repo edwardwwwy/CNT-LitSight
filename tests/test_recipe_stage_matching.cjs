@@ -86,10 +86,10 @@ test("numeric menus count each record once per value and keep uncommon setpoints
     { count: 4, stages: [{ temp: 900 }] },
     { count: 1, stages: [500, 600, 650, 700, 750, 1020.5, null].map(temp => ({ temp })) },
   ];
-  dom.initNumericFilter("temp", records, 900);
+  dom.initNumericFilter("temp", records);
   assert.equal(menu.any.value, "");
   const [common, more] = menu.groups;
   assert.deepEqual(common.values.map(o => o.value), ["900", "800", "500", "600", "650", "700"]);
   assert.deepEqual(more.values.map(o => o.value), ["750", "1020.5"]);
-  assert.deepEqual(common.values.filter(o => o.defaultSelected).map(o => o.value), ["900"]);
+  assert.ok([...common.values, ...more.values].every(o => !o.defaultSelected));
 });

@@ -22,17 +22,17 @@
 <section id="recipes" class="view">
   <div class="intro"><div><p class="overline">Extraction audit · 30 July 2026</p><h1>Recipe explorer</h1><p class="subtitle">Find papers that used a similar recipe and compare the nanotubes they reported.</p></div><div class="metrics" id="recipe-metrics"></div></div>
   <div class="workbench">
-    <aside><form id="recipe-form" class="filter-card">
+    <aside><form id="recipe-form" class="filter-card" autocomplete="off">
       <h2>Recipe filters</h2>
-      <label for="metals">Active metals</label><input id="metals" list="metal-options" value="Fe + Mo" placeholder="e.g. Fe + Mo"><datalist id="metal-options"></datalist>
-      <label for="support">Catalyst support</label><input id="support" list="support-options" value="MgO" placeholder="e.g. MgO"><datalist id="support-options"></datalist>
-      <label for="feed">Carbon feed</label><input id="feed" list="feed-options" value="CH4" placeholder="e.g. CH4"><datalist id="feed-options"></datalist>
+      <label for="metals">Active metals</label><input id="metals" list="metal-options"><datalist id="metal-options"></datalist>
+      <label for="support">Catalyst support</label><input id="support" list="support-options"><datalist id="support-options"></datalist>
+      <label for="feed">Carbon feed</label><input id="feed" list="feed-options"><datalist id="feed-options"></datalist>
       <div class="form-pair"><div><label for="temp">Temperature (°C)</label><select id="temp"></select></div><div><label for="time">Duration (min)</label><select id="time"></select></div></div>
-      <div class="form-pair"><div><label for="kind">Record type</label><select id="kind"><option value="experiment">Single run</option><option value="campaign">Series or summary</option><option value="other">Other record</option><option value="">All records</option></select></div>
-      <div><label for="stage">Process stage</label><select id="stage"><option value="growth">Growth</option><option value="preparation">Preparation</option><option value="post">Post-treatment</option><option value="other">Other stage</option><option value="">All stages</option></select></div></div>
+      <div class="form-pair"><div><label for="kind">Record type</label><select id="kind"><option value="">All records</option><option value="experiment">Single run</option><option value="campaign">Series or summary</option><option value="other">Other record</option></select></div>
+      <div><label for="stage">Process stage</label><select id="stage"><option value="">All stages</option><option value="growth">Growth</option><option value="preparation">Preparation</option><option value="post">Post-treatment</option><option value="other">Other stage</option></select></div></div>
       <label for="mode">Matching method</label><select id="mode"><option value="exact">Exact match</option><option value="near">Rank by similarity</option></select>
       <button class="primary" type="submit">Find papers <span aria-hidden="true">→</span></button>
-      <div class="form-foot"><button type="button" id="preset" class="text-button">Restore example</button><button type="button" id="clear" class="text-button">Browse all records</button></div>
+      <div class="form-foot"><button type="button" id="preset" class="text-button">Load example</button><button type="button" id="clear" class="text-button">Browse all records</button></div>
     </form></aside>
     <div class="results">
       <div class="heading"><h2>Matching papers</h2><div class="result-tools"><p id="result-count" class="count" aria-live="polite"></p><button type="button" class="text-button" id="go-comparison" hidden>View comparison ↓</button></div></div>

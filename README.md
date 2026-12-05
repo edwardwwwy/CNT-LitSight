@@ -46,7 +46,7 @@ CNT-PatSight is designed around those questions.
 
 ## Quick Start
 
-Open the [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) and try the preset **Fe + Mo on MgO, methane, 900 °C, 30 min**. It returns six records from two papers. Select **View comparison** to see which conditions matched and which differed.
+Open the [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) to browse all records with the filters empty. To try **Fe + Mo on MgO, methane, 900 °C, 30 min**, select **Load example**. It returns six records from two papers. Select **View comparison** to see which conditions matched and which differed.
 
 Dubey et al. report thin multi-walled tubes with outer diameters of 4–8 nm. El-Hendawy et al. report single-walled tubes for their Mo50 catalyst. The papers also report different methane flow rates of 1,000 sccm and 200 cm³/min, respectively. [Dubey et al.](https://doi.org/10.5714/CL.2012.13.2.099) · [El-Hendawy et al.](https://doi.org/10.1016/j.apsusc.2009.04.017)
 
@@ -176,7 +176,7 @@ The project does **not** assume that literature values are automatically compara
 | **Rank by similarity** | Find nearby recipes when a combination is uncommon. Results are grouped by paper and display the actual conditions. A high score measures agreement with the filters you chose. |
 | **View comparison** | Select two records and compare their catalyst, process conditions and reported product side by side. Differences are highlighted. The process and product references give a section, page, table or figure when available, and the linked paper title opens the source record. |
 
-[![The recipe explorer showing two papers that used Fe and Mo on MgO with methane at 900 °C for 30 minutes and reported different wall types.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
+[![The recipe explorer opens with empty filters and all 1,718 records from 276 papers available to browse.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
 
 <details>
 <summary>Why do 276 of the 1,487 publications appear in the explorer?</summary>
