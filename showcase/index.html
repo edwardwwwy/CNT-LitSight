@@ -26,9 +26,24 @@
     <aside><form id="recipe-form" class="filter-card" autocomplete="off">
       <h2>Search the collection</h2>
       <label for="publication">Title keywords or DOI</label><input id="publication" type="search">
-      <label for="metals">Active metals</label><input id="metals" list="metal-options"><datalist id="metal-options"></datalist>
-      <label for="support">Catalyst support</label><input id="support" list="support-options"><datalist id="support-options"></datalist>
-      <label for="feed">Carbon feed</label><input id="feed" list="feed-options"><datalist id="feed-options"></datalist>
+      <label id="metals-label" for="metals">Active metals</label>
+      <div class="material-picker">
+        <input id="metals" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="metals-options">
+        <button type="button" aria-label="Show all active metals" aria-haspopup="listbox" aria-controls="metals-options" aria-expanded="false"></button>
+        <ul id="metals-options" role="listbox" aria-labelledby="metals-label" hidden></ul>
+      </div>
+      <label id="support-label" for="support">Catalyst support</label>
+      <div class="material-picker">
+        <input id="support" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="support-options">
+        <button type="button" aria-label="Show all catalyst supports" aria-haspopup="listbox" aria-controls="support-options" aria-expanded="false"></button>
+        <ul id="support-options" role="listbox" aria-labelledby="support-label" hidden></ul>
+      </div>
+      <label id="feed-label" for="feed">Carbon feed</label>
+      <div class="material-picker">
+        <input id="feed" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="feed-options">
+        <button type="button" aria-label="Show all carbon feeds" aria-haspopup="listbox" aria-controls="feed-options" aria-expanded="false"></button>
+        <ul id="feed-options" role="listbox" aria-labelledby="feed-label" hidden></ul>
+      </div>
       <div class="form-pair"><div><label for="temp">Temperature (°C)</label><select id="temp"></select></div><div><label for="time">Duration (min)</label><select id="time"></select></div></div>
       <div class="form-pair"><div><label for="kind">Record type</label><select id="kind"><option value="">All records</option><option value="experiment">Single run</option><option value="campaign">Series or summary</option><option value="other">Other record</option></select></div>
       <div><label for="stage">Process stage</label><select id="stage"><option value="">All stages</option><option value="growth">Growth</option><option value="preparation">Preparation</option><option value="post">Post-treatment</option><option value="other">Other stage</option></select></div></div>

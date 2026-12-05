@@ -58,6 +58,8 @@ To use the explorer offline, [download the repository ZIP](https://github.com/ed
 
 *Which papers mention my recipe, and which ones report a matching experiment?* The [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) searches the full metadata collection of **1,487 publications**. All titles are indexed, and **1,198 publications** also have abstracts from which the index draws recipe clues. For **276 papers**, you can inspect **1,718 structured experimental and series records** alongside the paper citation.
 
+For metals, support and carbon feed, type to narrow the suggestions or click the arrow to browse every option. Choose **Any** to clear that field.
+
 | In the explorer | What to look for |
 |---|---|
 | Find a paper from its metadata | Search by title or DOI, or use recipe filters to find mentions in a title or abstract. Exact matching requires all the selected recipe terms. In similarity mode, a paper can appear with partial evidence, so you can see which conditions still need checking. Terms can appear in different experiments or in a discussion of earlier work. |

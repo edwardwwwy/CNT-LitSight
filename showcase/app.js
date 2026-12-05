@@ -70,9 +70,84 @@ function bestStageMatch(recipe, query) {
   }
   return best;
 }
-function options(id, values) {
-  byId(id).innerHTML = [...new Set(values.filter(Boolean))].sort()
-    .map(v => '<option value="' + esc(v) + '"></option>').join("");
+function initMaterialPicker(id, values) {
+  const input = byId(id), picker = input.closest(".material-picker");
+  const list = byId(input.getAttribute("aria-controls")), button = picker.querySelector("button");
+  const choices = ["", ...new Set(values.filter(Boolean).sort())];
+  let fullList = false, active = null;
+
+  function setOpen(open) {
+    list.hidden = !open;
+    input.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-expanded", String(open));
+    input.removeAttribute("aria-activedescendant");
+    active = null;
+  }
+  function show(all) {
+    fullList = all;
+    const query = norm(input.value);
+    const visible = all ? choices : choices.filter(value => norm(value || "Any").includes(query));
+    list.replaceChildren(...visible.map((value, i) => {
+      const option = document.createElement("li");
+      option.id = list.id + "-" + i;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.dataset.value = value;
+      option.textContent = value || "Any";
+      return option;
+    }));
+    setOpen(visible.length > 0);
+    list.scrollTop = 0;
+  }
+  function choose(option) {
+    input.value = option.dataset.value;
+    input.focus({preventScroll: true});
+    setOpen(false);
+  }
+
+  input.addEventListener("input", () => show(false));
+  input.addEventListener("keydown", event => {
+    if (event.isComposing) return;
+    if (event.key === "Escape" && !list.hidden) {
+      event.preventDefault();
+      setOpen(false);
+    } else if (event.key === "Enter" && active) {
+      event.preventDefault();
+      choose(active);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (event.altKey || list.hidden) show(event.altKey || !input.value);
+      if (list.hidden) return;
+      const next = event.key === "ArrowDown"
+        ? active?.nextElementSibling ?? active ?? list.firstElementChild
+        : active?.previousElementSibling ?? active ?? list.lastElementChild;
+      active?.setAttribute("aria-selected", "false");
+      active = next;
+      active.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", active.id);
+      active.scrollIntoView({block: "nearest"});
+    }
+  });
+  button.addEventListener("click", () => {
+    input.focus({preventScroll: true});
+    if (fullList && !list.hidden) setOpen(false);
+    else show(true);
+  });
+  list.addEventListener("mousedown", event => {
+    if (event.target.closest('[role="option"]')) event.preventDefault();
+  });
+  list.addEventListener("click", event => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose(option);
+  });
+  picker.addEventListener("focusout", event => {
+    if (!picker.contains(event.relatedTarget)) setOpen(false);
+  });
+  input.form.addEventListener("reset", () => setOpen(false));
+  input.form.addEventListener("submit", () => {
+    if (norm(input.value) === "any") input.value = "";
+    setOpen(false);
+  });
 }
 function initNumericFilter(id, recipes, mentionedValues = []) {
   const counts = new Map();
@@ -298,9 +373,9 @@ function initRecipes(db) {
   initNumericFilter("temp", db.recipes, indexedValues("temp"));
   initNumericFilter("time", db.recipes, indexedValues("time"));
   const cats = db.recipes.flatMap(r => r.catalysts);
-  options("metal-options",[...cats.map(c => (c.metals ?? []).join(" + ")), ...indexedValues("metals")]);
-  options("support-options",[...cats.flatMap(c => c.supports ?? []), ...indexedValues("supports")]);
-  options("feed-options",[...db.recipes.flatMap(r => r.stages.flatMap(s => s.feeds ?? [])), ...indexedValues("feeds")]);
+  initMaterialPicker("metals",[...cats.map(c => (c.metals ?? []).join(" + ")), ...indexedValues("metals")]);
+  initMaterialPicker("support",[...cats.flatMap(c => c.supports ?? []), ...indexedValues("supports")]);
+  initMaterialPicker("feed",[...db.recipes.flatMap(r => r.stages.flatMap(s => s.feeds ?? [])), ...indexedValues("feeds")]);
   byId("recipe-form").addEventListener("submit", e => { e.preventDefault(); search(); });
   byId("preset").addEventListener("click", () => {
     byId("recipe-form").reset();
