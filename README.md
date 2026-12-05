@@ -5,7 +5,9 @@
 
 The project collected **3,360 metadata records** across sources, including updates to existing records. Deduplication linked them to **1,487 distinct publications**. As of the 30 July 2026 audit, **276 papers** had completed structured extraction, yielding **1,718 records** covering individual experiments and experimental series.
 
-**[Open the recipe explorer in your browser](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)** · [See the two machine learning projects](#machine-learning-with-the-extracted-data)
+The two examples below illustrate how the extracted experimental data can support machine learning predictions.
+
+**[Open the recipe explorer in your browser](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)** · [Growth temperature demo](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature) · [Wall-type demo](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![Status](https://img.shields.io/badge/status-v0.1%20research%20preview-orange)
@@ -71,7 +73,7 @@ The metadata index identifies at least one material, temperature or duration in 
 [![The recipe explorer searches 1,487 publications and identifies which results have structured experimental records.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
 
 <details>
-<summary>Why do 276 of the 1,487 searchable publications have structured experimental records?</summary>
+<summary>Why are there experimental records for only 276 papers?</summary>
 
 The other **1,211 publications** are searchable through their metadata. The source reviews and full-text registry explain their extraction status.
 
@@ -89,21 +91,27 @@ The 30 July audit recorded 231 papers as non-extractable. The individual reviews
 
 ## Machine learning with the extracted data
 
-The extracted runs support two supervised learning projects. Each uses the papers that report the fields its task needs. Both notebooks hold out one **whole paper** at a time, so runs from the same paper stay together. Each paper carries equal weight in the reported scores.
+Each demo compares model predictions with what the authors actually reported. All scores come from papers held out of training, with each paper carrying equal weight. The model comparisons and individual predictions are available in your browser.
 
-### 1. Estimating a paper’s reported growth temperature
+### 1. What growth temperature did the authors use?
 
-Can the carbon feed, active metals, reactor and support tell us which growth temperature the authors used? A ridge regression uses 25 indicators of those conditions across **1,122 experiments from 186 papers**. Its mean absolute error was **109.8 °C**, compared with **121.6 °C** for the training papers’ weighted median. The median did better within a ±100 °C tolerance, **65.8%** versus **54.8%** for ridge. In the interactive view, select a paper to inspect both predictions or a recipe to see the range of temperatures authors actually used. [Explore temperature predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature) · [Executed notebook](notebooks/growth_temperature.ipynb) · [Input data](notebooks/data/growth_temperature_features.csv)
+Across **1,122 experiments from 186 papers**, a ridge regression model estimated the reported furnace temperature from the carbon feed, active metals, catalyst support and reactor. Its predictions were off by **109.8 °C** on average. Using the training papers’ weighted median temperature as a baseline gave a larger average error of **121.6 °C**.
+
+The baseline came within **100 °C** of the reported value more often, though. It did so **65.8%** of the time, compared with **54.8%** for the recipe model. The demo shows both estimates alongside the temperature each paper reported.
+
+**[Growth temperature predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature)** · [Executed notebook](notebooks/growth_temperature.ipynb) · [Input data](notebooks/data/growth_temperature_features.csv)
 
 ![Held-out temperature predictions. The regression has lower mean absolute error, while the median baseline places more predictions within 100 °C.](reports/figures/growth_temperature.png)
 
-### 2. Classifying single-walled and multi-walled nanotubes
+### 2. Did the nanotubes grow with one wall or many?
 
-For **397 experiments from 97 papers**, the extracted records identify the product as single-walled (123 runs) or multi-walled (274 runs). A logistic regression using temperature alone reached **68.7% balanced accuracy**. Adding carbon feed and active metals raised it to **76.0%**. Balanced accuracy gives each wall type equal weight. [Explore wall-type predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls) · [Executed notebook](notebooks/wall_type_classification.ipynb) · [Input data](notebooks/data/wall_type_features.csv)
+In **397 experiments from 97 papers**, the authors reported single-walled nanotubes in 123 runs and multi-walled nanotubes in 274. A logistic regression classifier predicted the reported wall type from the growth temperature alone. Including the carbon feed and active metals raised **balanced accuracy from 68.7% to 76.0%**. That score gives equal weight to the two wall types.
 
 ![Temperature alone versus temperature, feed and metals. The chart shows balanced accuracy and recall for each wall type.](reports/figures/wall_type_comparison.png)
 
-Two held-out experiments from Cheung, Hafner and Lieber show where the classifier made an error. Both used iron and ethylene at 800 °C, so the fuller classifier predicted multi-walled tubes for both. With electrodeposited iron and ethylene at 10 sccm, microscopy confirmed a multi-walled tube. With colloidal iron oxide and ethylene at 2 sccm, it showed a bundle of single-walled tubes. The model could not distinguish the catalyst preparations or gas flow rates with its inputs. [Original paper, Figures 2b and 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC18098/#F2)
+One paper shows both a correct prediction and a mistake. Cheung, Hafner and Lieber used iron and ethylene at **800 °C** in two experiments. The model predicted multi-walled tubes for both. Microscopy confirmed that prediction for electrodeposited iron at an ethylene flow of 10 sccm. With colloidal iron oxide at 2 sccm, the authors found single-walled tubes. The two runs looked identical to the model because its inputs omitted catalyst preparation and gas flow rate. [Original microscope images, Figures 2b and 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC18098/#F2)
+
+**[Single- vs. multi-walled predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls)** · [Executed notebook](notebooks/wall_type_classification.ipynb) · [Input data](notebooks/data/wall_type_features.csv)
 
 ---
 
