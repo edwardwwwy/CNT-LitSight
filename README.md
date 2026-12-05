@@ -3,6 +3,10 @@
 > **From carbon nanotube papers to evidence-grounded, ML-ready experimental data.**  
 > Literature-first today, patent-ready by design.
 
+The project collected **3,360 metadata records** across sources, including updates to existing records. Deduplication linked them to **1,487 distinct publications**. As of the 30 July 2026 audit, **276 papers** had completed structured extraction, yielding **1,718 records** covering individual experiments and experimental series.
+
+**[Open the recipe explorer in your browser](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)** · [See the two machine learning projects](#machine-learning-with-the-extracted-data)
+
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![Status](https://img.shields.io/badge/status-v0.1%20research%20preview-orange)
 ![Data model](https://img.shields.io/badge/data-run--level%208--table%20schema-brightgreen)
@@ -37,6 +41,16 @@ CNT-PatSight is designed around those questions.
 - **Conservative screening** — relevance and extractability are evaluated separately.
 - **Human-reviewable outputs** — the formal dataset is not a black-box LLM summary.
 - **ML-ready architecture** — the reviewed eight-table database can be cleaned and exported to CSV or Parquet for modeling.
+
+---
+
+## Quick Start
+
+Open the [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) and try the preset **Fe + Mo on MgO, methane, 900 °C, 30 min**. It returns six records from two papers. Select **View comparison** to see which conditions matched and which differed.
+
+Dubey et al. report thin multi-walled tubes with outer diameters of 4–8 nm. El-Hendawy et al. report single-walled tubes for their Mo50 catalyst. The papers also report different methane flow rates of 1,000 sccm and 200 cm³/min, respectively. [Dubey et al.](https://doi.org/10.5714/CL.2012.13.2.099) · [El-Hendawy et al.](https://doi.org/10.1016/j.apsusc.2009.04.017)
+
+To use the explorer offline, [download the repository ZIP](https://github.com/edwardwwwy/CNT-LitSight/archive/refs/heads/main.zip), extract it, and open `showcase/index.html` in your browser. The three views work without installing Python or running a server.
 
 ---
 
@@ -151,4 +165,22 @@ Once enough reviewed runs are available, the dataset can support questions such 
 The project does **not** assume that literature values are automatically comparable. Yield definitions, reactor scales, sampling methods, and characterization standards remain explicit.
 
 ---
+
+## Machine learning with the extracted data
+
+The extracted runs support two supervised learning projects. Each uses the papers that report the fields its task needs. Both notebooks hold out one **whole paper** at a time, so runs from the same paper stay together. Each paper carries equal weight in the reported scores.
+
+### 1. Estimating a paper’s reported growth temperature
+
+Can the carbon feed, active metals, reactor and support tell us which growth temperature the authors used? A ridge regression uses 25 indicators of those conditions across **1,122 experiments from 186 papers**. Its mean absolute error was **109.8 °C**, compared with **121.6 °C** for the training papers’ weighted median. The median did better within a ±100 °C tolerance, **65.8%** versus **54.8%** for ridge. In the interactive view, select a paper to inspect both predictions or a recipe to see the range of temperatures authors actually used. [Explore temperature predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature) · [Executed notebook](notebooks/growth_temperature.ipynb) · [Input data](notebooks/data/growth_temperature_features.csv)
+
+![Held-out temperature predictions. The regression has lower mean absolute error, while the median baseline places more predictions within 100 °C.](reports/figures/growth_temperature.png)
+
+### 2. Classifying single-walled and multi-walled nanotubes
+
+For **397 experiments from 97 papers**, the extracted records identify the product as single-walled (123 runs) or multi-walled (274 runs). A logistic regression using temperature alone reached **68.7% balanced accuracy**. Adding carbon feed and active metals raised it to **76.0%**. Balanced accuracy gives each wall type equal weight. [Explore wall-type predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls) · [Executed notebook](notebooks/wall_type_classification.ipynb) · [Input data](notebooks/data/wall_type_features.csv)
+
+![Temperature alone versus temperature, feed and metals. The chart shows balanced accuracy and recall for each wall type.](reports/figures/wall_type_comparison.png)
+
+Two held-out experiments from Cheung, Hafner and Lieber show where the classifier made an error. Both used iron and ethylene at 800 °C, so the fuller classifier predicted multi-walled tubes for both. With electrodeposited iron and ethylene at 10 sccm, microscopy confirmed a multi-walled tube. With colloidal iron oxide and ethylene at 2 sccm, it showed a bundle of single-walled tubes. The model could not distinguish the catalyst preparations or gas flow rates with its inputs. [Original paper, Figures 2b and 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC18098/#F2)
 
