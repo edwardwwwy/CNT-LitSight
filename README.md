@@ -166,6 +166,35 @@ The project does **not** assume that literature values are automatically compara
 
 ---
 
+## Recipe explorer
+
+*Which papers tried these conditions, and what nanotubes did they report?* The [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) lets you search 1,718 experimental and series records from 276 papers. Start with a catalyst or carbon feed, then narrow the search by temperature, duration or process stage. Choose **Browse all records** to start with the full index.
+
+| In the explorer | What to look for |
+|---|---|
+| **Exact match** | Every selected field must match. The metals and support come from the same catalyst entry. The carbon feed, temperature and duration come from the same process stage, so a pretreatment temperature cannot be mistaken for a growth temperature. |
+| **Rank by similarity** | Find nearby recipes when a combination is uncommon. Results are grouped by paper and display the actual conditions. A high score measures agreement with the filters you chose. |
+| **View comparison** | Select two records and compare their catalyst, process conditions and reported product side by side. Differences are highlighted. The process and product references give a section, page, table or figure when available, and the linked paper title opens the source record. |
+
+[![The recipe explorer showing two papers that used Fe and Mo on MgO with methane at 900 °C for 30 minutes and reported different wall types.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
+
+<details>
+<summary>Why do 276 of the 1,487 publications appear in the explorer?</summary>
+
+The explorer includes papers with extracted synthesis records. For the other **1,211 publications**, the source reviews and full-text registry identify the following next steps.
+
+| Review outcome or next step | Publications |
+|---|---:|
+| Excluded during metadata screening | 423 |
+| Reviewed for content and found to lack a qualifying original CNT growth run | 227 |
+| Obtain the full text for records with no local article | 535 |
+| Replace an abstract, preview or supplement with the complete article | 19 |
+| Resolve a mismatch between the citation and the local document | 7 |
+
+The 30 July audit recorded 231 papers as non-extractable. The individual reviews say that four of those decisions relied on abstracts or previews. The table counts those four among the 19 incomplete sources. This leaves **561 publications** to revisit if a complete, correctly identified article becomes available. How many will yield a recipe is still unknown.
+
+</details>
+
 ## Machine learning with the extracted data
 
 The extracted runs support two supervised learning projects. Each uses the papers that report the fields its task needs. Both notebooks hold out one **whole paper** at a time, so runs from the same paper stay together. Each paper carries equal weight in the reported scores.
