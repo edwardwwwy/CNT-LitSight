@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Recipe explorer · CNT-LitSight</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="recipes.js"></script>
+  <script defer src="temperature.js"></script>
+  <script defer src="walls.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="top"><div class="bar">
+  <a class="brand" href="#recipes" aria-label="CNT-LitSight recipe explorer"><span class="brand-mark" aria-hidden="true"></span>CNT<span class="brand-light">LitSight</span></a>
+  <nav aria-label="Project views"><a href="#recipes">Recipe explorer</a><a href="#temperature">Growth temperature</a><a href="#walls">Wall type</a></nav>
+  <a class="repo" href="../README.md">Project README ↗</a>
+</div></header>
+<main>
+<noscript>Enable JavaScript to search recipes and explore model predictions. You can also view the figures and reproduction instructions in the project README.</noscript>
+<section id="recipes" class="view">
+  <div class="intro"><div><p class="overline">Extraction audit · 30 July 2026</p><h1>Recipe explorer</h1><p class="subtitle">Find papers that used a similar recipe and compare the nanotubes they reported.</p></div><div class="metrics" id="recipe-metrics"></div></div>
+  <div class="workbench">
+    <aside><form id="recipe-form" class="filter-card">
+      <h2>Recipe filters</h2>
+      <label for="metals">Active metals</label><input id="metals" list="metal-options" value="Fe + Mo" placeholder="e.g. Fe + Mo"><datalist id="metal-options"></datalist>
+      <label for="support">Catalyst support</label><input id="support" list="support-options" value="MgO" placeholder="e.g. MgO"><datalist id="support-options"></datalist>
+      <label for="feed">Carbon feed</label><input id="feed" list="feed-options" value="CH4" placeholder="e.g. CH4"><datalist id="feed-options"></datalist>
+      <div class="form-pair"><div><label for="temp">Temperature (°C)</label><select id="temp"></select></div><div><label for="time">Duration (min)</label><select id="time"></select></div></div>
+      <div class="form-pair"><div><label for="kind">Record type</label><select id="kind"><option value="experiment">Single run</option><option value="campaign">Series or summary</option><option value="other">Other record</option><option value="">All records</option></select></div>
+      <div><label for="stage">Process stage</label><select id="stage"><option value="growth">Growth</option><option value="preparation">Preparation</option><option value="post">Post-treatment</option><option value="other">Other stage</option><option value="">All stages</option></select></div></div>
+      <label for="mode">Matching method</label><select id="mode"><option value="exact">Exact match</option><option value="near">Rank by similarity</option></select>
+      <button class="primary" type="submit">Find papers <span aria-hidden="true">→</span></button>
+      <div class="form-foot"><button type="button" id="preset" class="text-button">Restore example</button><button type="button" id="clear" class="text-button">Browse all records</button></div>
+    </form></aside>
+    <div class="results">
+      <div class="heading"><h2>Matching papers</h2><div class="result-tools"><p id="result-count" class="count" aria-live="polite"></p><button type="button" class="text-button" id="go-comparison" hidden>View comparison ↓</button></div></div>
+      <div id="applied" class="applied"></div>
+      <div id="paper-list"></div><button type="button" id="more" class="outline" hidden>Show more papers</button>
+      <details class="method"><summary>How matching works</summary>
+        <p>Metals and support must come from the same catalyst entry. Feed, temperature and duration must come from the same process stage. Each numeric menu lists the six most frequent values first, ranked by the number of indexed records reporting that value.</p>
+        <p>Exact matches satisfy every selected field. Similarity search gives each field equal weight. For categories, the score is the number of shared values divided by the number of distinct values across both sets. Sequential and alternative feeds receive half that score. Numeric scores decline linearly to zero over a difference of 200 °C or 60 min. A missing value scores zero.</p>
+        <p>Papers are ranked by their best matching record and shown when its average score is at least 60%. The score measures agreement with your query. Follow the source references to check details shared across an experimental series.</p>
+      </details>
+    </div>
+  </div>
+  <div id="compare-area" class="comparison" hidden><div class="heading"><h2>Experiments side by side</h2><button id="empty-comparison" type="button" class="text-button">Clear comparison</button></div><div id="compare-table"></div></div>
+</section>
+<section id="temperature" class="view" hidden>
+  <div class="intro"><div><p class="overline">Regression · 25 process features</p><h1>Estimating growth temperature</h1><p class="subtitle">Can the carbon feed, active metals, reactor and support predict a paper’s reported growth temperature?</p></div><div class="metrics" id="temp-metrics"></div></div>
+  <div class="analysis-grid"><article class="card"><h2>Ridge regression vs. a median baseline</h2><div id="temp-score"></div><label for="tolerance">Share of predictions within tolerance</label><select id="tolerance"></select><div id="band-chart" aria-live="polite"></div><p class="note">Each test fold holds out an entire paper. Each paper contributes equal weight to the scores. Smaller absolute errors and higher shares within tolerance indicate better predictions.</p></article>
+    <article class="card"><h2>Inspect a held-out paper</h2><label for="fold">Test paper</label><select id="fold"></select><div id="fold-eval"></div></article></div>
+  <article class="card profile"><h2>Which temperatures did papers report for this recipe?</h2><label for="profile">Observed combination of process features</label><select id="profile"></select><div id="profile-values" class="metrics"></div><p id="profile-count" class="note"></p></article>
+  <div class="footnote"><div><h3>Interpreting the estimate</h3><p>Authors often test several temperatures with the same catalyst and gas. The model estimates a reported setpoint. The observed range shows how widely those setpoints varied.</p></div><a class="outline" href="../notebooks/growth_temperature.ipynb">Temperature notebook ↗</a></div>
+</section>
+<section id="walls" class="view" hidden>
+  <div class="intro"><div><p class="overline">Binary classification · Logistic regression</p><h1>Single- or multi-walled?</h1><p class="subtitle">Compare two classifiers on held-out papers, then check their predictions against the original microscopy.</p></div><div class="metrics" id="wall-metrics"></div></div>
+  <div class="analysis-grid"><article class="card"><h2>Classifier performance</h2><div id="wall-score"></div><p class="note">Balanced accuracy averages recall for single- and multi-walled nanotubes. Each paper carries equal total weight.</p></article><article class="card"><h2>Which records qualified?</h2><div id="funnel"></div></article></div>
+  <article class="card wall-cases"><div class="heading"><h2>Predictions and source evidence</h2><select id="wall-model" aria-label="Classifier for case predictions"><option value="full">Temperature + feed + metals</option><option value="temperature">Temperature only</option></select></div><div id="case-list"></div></article>
+  <div class="footnote"><p>SWCNT means single-walled carbon nanotube and MWCNT means multi-walled carbon nanotube. The cases link to the original figures. The aggregate scores use the current extracted labels.</p><a class="outline" href="../notebooks/wall_type_classification.ipynb">Wall-type notebook ↗</a></div>
+</section>
+</main><footer><b>CNT-LitSight</b><span>Carbon nanotube synthesis literature and experimental records</span></footer>
+</body></html>
