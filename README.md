@@ -46,11 +46,62 @@ CNT-PatSight is designed around those questions.
 
 ## Quick Start
 
-Open the [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) to browse all records with the filters empty. To try **Fe + Mo on MgO, methane, 900 °C, 30 min**, select **Load example**. It returns six records from two papers. Select **View comparison** to see which conditions matched and which differed.
+Open the [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) to search **all 1,487 publications**. Start with a title, DOI or material. For a worked comparison, select **Load example**. The Fe + Mo on MgO, methane, 900 °C, 30 min recipe matches six extracted records from two papers. Select **View comparison** to inspect their experimental differences.
 
 Dubey et al. report thin multi-walled tubes with outer diameters of 4–8 nm. El-Hendawy et al. report single-walled tubes for their Mo50 catalyst. The papers also report different methane flow rates of 1,000 sccm and 200 cm³/min, respectively. [Dubey et al.](https://doi.org/10.5714/CL.2012.13.2.099) · [El-Hendawy et al.](https://doi.org/10.1016/j.apsusc.2009.04.017)
 
 To use the explorer offline, [download the repository ZIP](https://github.com/edwardwwwy/CNT-LitSight/archive/refs/heads/main.zip), extract it, and open `showcase/index.html` in your browser. The three views work without installing Python or running a server.
+
+---
+
+## Recipe explorer
+
+*Which papers mention my recipe, and which ones report a matching experiment?* The [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) searches the full metadata collection of **1,487 publications**. All titles are indexed, and **1,198 publications** also have abstracts from which the index draws recipe clues. For **276 papers**, you can inspect **1,718 structured experimental and series records** alongside the paper citation.
+
+| In the explorer | What to look for |
+|---|---|
+| Find a paper from its metadata | Search by title or DOI, or use recipe filters to find mentions in a title or abstract. Exact matching requires all the selected recipe terms. In similarity mode, a paper can appear with partial evidence, so you can see which conditions still need checking. Terms can appear in different experiments or in a discussion of earlier work. |
+| Find a matching experiment | Extracted records link metals and support to the same catalyst and carbon feed, temperature and duration to the same process stage. Use **Exact match** to require the selected conditions or **Rank by similarity** to inspect nearby recipes and their reported values. |
+| **View comparison** | Select two extracted records to compare catalyst, process conditions and reported product. Differences are highlighted. The process and product references give a section, page, table or figure when available. |
+
+The metadata index identifies at least one material, temperature or duration in **839 publications**, including **630 without extracted runs**. For example, searching for methane and MgO finds Yang et al.’s paper on copper-promoted Ni/MgO from its title alone. Papers with no indexed recipe terms can still be found by title or by their recorded DOI. [Yang et al. (2014)](https://doi.org/10.1155/2014/547030)
+
+[![The recipe explorer searches 1,487 publications and identifies which results have structured experimental records.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
+
+<details>
+<summary>Why do 276 of the 1,487 searchable publications have structured experimental records?</summary>
+
+The other **1,211 publications** are searchable through their metadata. The source reviews and full-text registry explain their extraction status.
+
+| Review outcome or next step | Publications |
+|---|---:|
+| Excluded during metadata screening | 423 |
+| Reviewed for content and found to lack a qualifying original CNT growth run | 227 |
+| Obtain the full text for records with no local article | 535 |
+| Replace an abstract, preview or supplement with the complete article | 19 |
+| Resolve a mismatch between the citation and the local document | 7 |
+
+The 30 July audit recorded 231 papers as non-extractable. The individual reviews say that four of those decisions relied on abstracts or previews. The table counts those four among the 19 incomplete sources. This leaves **561 publications** to revisit if a complete, correctly identified article becomes available. How many will yield a recipe is still unknown.
+
+</details>
+
+## Machine learning with the extracted data
+
+The extracted runs support two supervised learning projects. Each uses the papers that report the fields its task needs. Both notebooks hold out one **whole paper** at a time, so runs from the same paper stay together. Each paper carries equal weight in the reported scores.
+
+### 1. Estimating a paper’s reported growth temperature
+
+Can the carbon feed, active metals, reactor and support tell us which growth temperature the authors used? A ridge regression uses 25 indicators of those conditions across **1,122 experiments from 186 papers**. Its mean absolute error was **109.8 °C**, compared with **121.6 °C** for the training papers’ weighted median. The median did better within a ±100 °C tolerance, **65.8%** versus **54.8%** for ridge. In the interactive view, select a paper to inspect both predictions or a recipe to see the range of temperatures authors actually used. [Explore temperature predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature) · [Executed notebook](notebooks/growth_temperature.ipynb) · [Input data](notebooks/data/growth_temperature_features.csv)
+
+![Held-out temperature predictions. The regression has lower mean absolute error, while the median baseline places more predictions within 100 °C.](reports/figures/growth_temperature.png)
+
+### 2. Classifying single-walled and multi-walled nanotubes
+
+For **397 experiments from 97 papers**, the extracted records identify the product as single-walled (123 runs) or multi-walled (274 runs). A logistic regression using temperature alone reached **68.7% balanced accuracy**. Adding carbon feed and active metals raised it to **76.0%**. Balanced accuracy gives each wall type equal weight. [Explore wall-type predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls) · [Executed notebook](notebooks/wall_type_classification.ipynb) · [Input data](notebooks/data/wall_type_features.csv)
+
+![Temperature alone versus temperature, feed and metals. The chart shows balanced accuracy and recall for each wall type.](reports/figures/wall_type_comparison.png)
+
+Two held-out experiments from Cheung, Hafner and Lieber show where the classifier made an error. Both used iron and ethylene at 800 °C, so the fuller classifier predicted multi-walled tubes for both. With electrodeposited iron and ethylene at 10 sccm, microscopy confirmed a multi-walled tube. With colloidal iron oxide and ethylene at 2 sccm, it showed a bundle of single-walled tubes. The model could not distinguish the catalyst preparations or gas flow rates with its inputs. [Original paper, Figures 2b and 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC18098/#F2)
 
 ---
 
@@ -163,53 +214,4 @@ Once enough reviewed runs are available, the dataset can support questions such 
 - How do company experiments compare with process windows reported in the literature?
 
 The project does **not** assume that literature values are automatically comparable. Yield definitions, reactor scales, sampling methods, and characterization standards remain explicit.
-
----
-
-## Recipe explorer
-
-*Which papers tried these conditions, and what nanotubes did they report?* The [recipe explorer](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html) lets you search 1,718 experimental and series records from 276 papers. Start with a catalyst or carbon feed, then narrow the search by temperature, duration or process stage. Choose **Browse all records** to start with the full index.
-
-| In the explorer | What to look for |
-|---|---|
-| **Exact match** | Every selected field must match. The metals and support come from the same catalyst entry. The carbon feed, temperature and duration come from the same process stage, so a pretreatment temperature cannot be mistaken for a growth temperature. |
-| **Rank by similarity** | Find nearby recipes when a combination is uncommon. Results are grouped by paper and display the actual conditions. A high score measures agreement with the filters you chose. |
-| **View comparison** | Select two records and compare their catalyst, process conditions and reported product side by side. Differences are highlighted. The process and product references give a section, page, table or figure when available, and the linked paper title opens the source record. |
-
-[![The recipe explorer opens with empty filters and all 1,718 records from 276 papers available to browse.](reports/figures/recipe_explorer.png)](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html)
-
-<details>
-<summary>Why do 276 of the 1,487 publications appear in the explorer?</summary>
-
-The explorer includes papers with extracted synthesis records. For the other **1,211 publications**, the source reviews and full-text registry identify the following next steps.
-
-| Review outcome or next step | Publications |
-|---|---:|
-| Excluded during metadata screening | 423 |
-| Reviewed for content and found to lack a qualifying original CNT growth run | 227 |
-| Obtain the full text for records with no local article | 535 |
-| Replace an abstract, preview or supplement with the complete article | 19 |
-| Resolve a mismatch between the citation and the local document | 7 |
-
-The 30 July audit recorded 231 papers as non-extractable. The individual reviews say that four of those decisions relied on abstracts or previews. The table counts those four among the 19 incomplete sources. This leaves **561 publications** to revisit if a complete, correctly identified article becomes available. How many will yield a recipe is still unknown.
-
-</details>
-
-## Machine learning with the extracted data
-
-The extracted runs support two supervised learning projects. Each uses the papers that report the fields its task needs. Both notebooks hold out one **whole paper** at a time, so runs from the same paper stay together. Each paper carries equal weight in the reported scores.
-
-### 1. Estimating a paper’s reported growth temperature
-
-Can the carbon feed, active metals, reactor and support tell us which growth temperature the authors used? A ridge regression uses 25 indicators of those conditions across **1,122 experiments from 186 papers**. Its mean absolute error was **109.8 °C**, compared with **121.6 °C** for the training papers’ weighted median. The median did better within a ±100 °C tolerance, **65.8%** versus **54.8%** for ridge. In the interactive view, select a paper to inspect both predictions or a recipe to see the range of temperatures authors actually used. [Explore temperature predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#temperature) · [Executed notebook](notebooks/growth_temperature.ipynb) · [Input data](notebooks/data/growth_temperature_features.csv)
-
-![Held-out temperature predictions. The regression has lower mean absolute error, while the median baseline places more predictions within 100 °C.](reports/figures/growth_temperature.png)
-
-### 2. Classifying single-walled and multi-walled nanotubes
-
-For **397 experiments from 97 papers**, the extracted records identify the product as single-walled (123 runs) or multi-walled (274 runs). A logistic regression using temperature alone reached **68.7% balanced accuracy**. Adding carbon feed and active metals raised it to **76.0%**. Balanced accuracy gives each wall type equal weight. [Explore wall-type predictions](https://htmlpreview.github.io/?https://github.com/edwardwwwy/CNT-LitSight/blob/main/showcase/index.html#walls) · [Executed notebook](notebooks/wall_type_classification.ipynb) · [Input data](notebooks/data/wall_type_features.csv)
-
-![Temperature alone versus temperature, feed and metals. The chart shows balanced accuracy and recall for each wall type.](reports/figures/wall_type_comparison.png)
-
-Two held-out experiments from Cheung, Hafner and Lieber show where the classifier made an error. Both used iron and ethylene at 800 °C, so the fuller classifier predicted multi-walled tubes for both. With electrodeposited iron and ethylene at 10 sccm, microscopy confirmed a multi-walled tube. With colloidal iron oxide and ethylene at 2 sccm, it showed a bundle of single-walled tubes. The model could not distinguish the catalyst preparations or gas flow rates with its inputs. [Original paper, Figures 2b and 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC18098/#F2)
 

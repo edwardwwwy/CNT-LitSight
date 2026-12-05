@@ -18,7 +18,7 @@ const kindNames = {experiment: "Single run or control", campaign: "Series or sum
 const doiUrl = paper => /^10\.\d{4,9}\//.test(paper.doi ?? "")
   ? "https://doi.org/" + paper.doi : (/^https:\/\/openalex\.org\/W\d+$/.test(paper.url ?? "") ? paper.url : "");
 const shown = new Map();
-let matches = [], selected = [], limit = 8, queryMode = "exact";
+let matches = [], selected = [], limit = 8, queryMode = "exact", evidenceFilter = "all";
 const aliases = {
   methane:"ch4","甲烷":"ch4",ethylene:"c2h4","乙烯":"c2h4",acetylene:"c2h2","乙炔":"c2h2",
   "氧化镁":"mgo",magnesia:"mgo","氧化铝":"al2o3",alumina:"al2o3","二氧化硅":"sio2",silica:"sio2",
@@ -41,7 +41,7 @@ function numericFit(wanted, actual, span) {
 }
 function readQuery() {
   const optionalNumber = id => byId(id).value === "" ? null : Number(byId(id).value);
-  return {metals: terms(byId("metals").value.replace(/[-–—\s]+/g, "+")), supports: terms(byId("support").value),
+  return {publication: byId("publication").value.trim(), metals: terms(byId("metals").value.replace(/[-–—\s]+/g, "+")), supports: terms(byId("support").value),
     feeds: terms(byId("feed").value), temp: optionalNumber("temp"), time: optionalNumber("time"),
     kind: byId("kind").value, role: byId("stage").value, mode: byId("mode").value};
 }
@@ -74,7 +74,7 @@ function options(id, values) {
   byId(id).innerHTML = [...new Set(values.filter(Boolean))].sort()
     .map(v => '<option value="' + esc(v) + '"></option>').join("");
 }
-function initNumericFilter(id, recipes) {
+function initNumericFilter(id, recipes, mentionedValues = []) {
   const counts = new Map();
   for (const recipe of recipes) {
     const values = new Set(recipe.stages.map(stage => stage[id]).filter(Number.isFinite));
@@ -85,7 +85,7 @@ function initNumericFilter(id, recipes) {
   select.add(new Option("Any", ""));
   for (const [label, values] of [
     ["Most common", ranked.slice(0, 6)],
-    ["Other reported values", ranked.slice(6).sort((a, b) => a - b)]
+    ["Other reported values", [...new Set([...ranked.slice(6), ...mentionedValues.filter(v => !counts.has(v))])].sort((a, b) => a - b)]
   ]) {
     if (!values.length) continue;
     const group = document.createElement("optgroup");
@@ -96,34 +96,88 @@ function initNumericFilter(id, recipes) {
     select.append(group);
   }
 }
+function matchesPublication(paper, id, text) {
+  const needle = text.trim().normalize("NFKC").toLowerCase();
+  if (!needle) return true;
+  const doi = needle.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, "");
+  if (doi.startsWith("10.")) return (paper.doi ?? "").toLowerCase().includes(doi);
+  if (id.toLowerCase() === needle) return true;
+  const words = s => s.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const wanted = words(needle), title = words(paper.title);
+  return wanted.length > 0 && wanted.every(word => title.includes(word));
+}
+function metadataCoverage(paper, query) {
+  const mentions = paper.mentions;
+  let total = 0;
+  const missing = [];
+  for (const [field, label] of [["metals","metals"],["supports","support"],["feeds","feed"],["temp","°C"],["time","min"]]) {
+    const wanted = query[field];
+    if (wanted == null || wanted.size === 0) continue;
+    total++;
+    const values = [...(mentions?.title?.[field] ?? []), ...(mentions?.abstract?.[field] ?? [])];
+    if (typeof wanted === "number") {
+      if (!values.includes(wanted)) missing.push(recipeNumber(wanted) + " " + label);
+    } else {
+      const found = new Set(values.map(norm));
+      const absent = [...wanted].filter(value => !found.has(value));
+      if (absent.length) missing.push(label + " (" + absent.join(" + ") + ")");
+    }
+  }
+  return {total, confirmed: total - missing.length, missing};
+}
+function matchesMetadata(paper, query, coverage = metadataCoverage(paper, query)) {
+  if (query.role || query.kind) return false;
+  if (!coverage.total) return true;
+  return coverage.confirmed / coverage.total >= (query.mode === "near" ? 0.6 : 1);
+}
 function search() {
-  const db = window.CNT_RECIPE_INDEX;
+  const db = window.CNT_RECIPE_INDEX, catalogue = window.CNT_METADATA_INDEX.papers;
   const query = readQuery();
   queryMode = query.mode;
   limit = 8;
+  evidenceFilter = "all";
   const papers = new Map();
   shown.clear();
   db.recipes.forEach((recipe, id) => {
     const choice = bestStageMatch(recipe, query);
     if (!choice) return;
-    const item = {...choice, id, recipe, paper: db.papers[recipe.paper]};
-    shown.set(id, item);
+    const item = {...choice, id, recipe, paper: catalogue[recipe.paper]};
     if (!papers.has(recipe.paper)) papers.set(recipe.paper, []);
     papers.get(recipe.paper).push(item);
   });
-  matches = [...papers.values()].map(items => items.sort((a,b) => b.score-a.score || Number(!!b.recipe.note)-Number(!!a.recipe.note) || a.id-b.id))
-    .sort((a,b) => b[0].score-a[0].score || Number(!!b[0].recipe.note)-Number(!!a[0].recipe.note) || a[0].paper.title.localeCompare(b[0].paper.title));
+  matches = [];
+  for (const [id,paper] of Object.entries(catalogue)) {
+    if (!matchesPublication(paper, id, query.publication)) continue;
+    const items = papers.get(id) ?? [];
+    const coverage = metadataCoverage(paper, query);
+    const metadataMatch = matchesMetadata(paper, query, coverage);
+    if (!items.length && !metadataMatch) continue;
+    items.sort((a,b) => b.score-a.score || Number(!!b.recipe.note)-Number(!!a.recipe.note) || a.id-b.id);
+    for (const item of items) shown.set(item.id, item);
+    matches.push({id, paper, items, coverage, metadataMatch});
+  }
+  const hasRecipeFilters = query.metals.size || query.supports.size || query.feeds.size || query.temp !== null || query.time !== null || query.kind || query.role;
+  matches.sort((a,b) => {
+    if (hasRecipeFilters) {
+      if (!!a.items.length !== !!b.items.length) return a.items.length ? -1 : 1;
+      const score = a.items.length ? b.items[0].score - a.items[0].score : b.coverage.confirmed - a.coverage.confirmed;
+      if (score) return score;
+    }
+    return (Number(b.paper.year) || 0) - (Number(a.paper.year) || 0) || a.paper.title.localeCompare(b.paper.title);
+  });
   const runCount = [...shown.values()].reduce((total, item) => total + item.recipe.count, 0);
-  byId("result-count").textContent = counted(matches.length, "paper") + " · " + counted(runCount, "record");
-  const chips = ["metals","support","feed"].map(id => byId(id).value.trim()).filter(Boolean);
+  byId("result-count").textContent = counted(matches.length, "publication") + " · " + counted(runCount, "extracted record");
+  const chips = ["publication","metals","support","feed"].map(id => byId(id).value.trim()).filter(Boolean);
   if (query.temp !== null) chips.push(recipeNumber(query.temp) + " °C");
   if (query.time !== null) chips.push(recipeNumber(query.time) + " min");
-  if (!chips.length) chips.push("All recipes");
+  if (query.kind) chips.push(kindNames[query.kind]);
+  if (query.role) chips.push(stageNames[query.role]);
   byId("applied").innerHTML = chips.map(c => '<span class="chip">' + esc(c) + '</span>').join("");
   selected = [];
-  if (query.mode === "exact" && matches.length >= 2 && matches.every(group => group[0].recipe.note)) {
-    selected = matches.slice(0,2).map(group => group[0]);
+  if (query.mode === "exact" && matches.length >= 2 && matches.every(result => result.items[0]?.recipe.note)) {
+    selected = matches.slice(0,2).map(result => result.items[0]);
   }
+  byId("metadata-scope").hidden = !(query.kind || query.role);
   renderPapers();
   renderComparison();
 }
@@ -154,19 +208,52 @@ function itemBlock(item) {
     (selectedHere ? "Selected for comparison" : "Compare") + '</button><span class="count">' + esc(kindNames[r.kind] ?? r.kind) +
     (r.count > 1 ? ' · ' + num(r.count) + ' records share this summary' : '') + '</span></div>' + program + '</div>';
 }
+function metadataNotes(result) {
+  const {id, paper, coverage} = result;
+  const notes = [];
+  for (const [field, label] of [["title", "Title"], ["abstract", "Abstract"]]) {
+    const mentions = paper.mentions?.[field] ?? {};
+    const tags = [...(mentions.metals ?? []), ...(mentions.supports ?? []), ...(mentions.feeds ?? []),
+      ...(mentions.temp ?? []).map(value => recipeNumber(value) + " °C"), ...(mentions.time ?? []).map(value => recipeNumber(value) + " min")];
+    if (tags.length) notes.push('<p><b>' + label + ' mentions</b> ' + esc([...new Set(tags)].join(" · ")) + '</p>');
+  }
+  if (coverage.total) {
+    notes.push('<p><b>Metadata coverage</b> ' + coverage.confirmed + ' of ' + counted(coverage.total, 'recipe field') + ' confirmed as mentions.</p>');
+  }
+  if (coverage.missing.length) notes.push('<p><b>Unconfirmed</b> ' + esc(coverage.missing.join(" · ")) + '</p>');
+  if (!result.items.length) {
+    const status = window.CNT_RECIPE_INDEX.papers[id]
+      ? "No extracted record in this publication matches these filters." : "No extracted experiment in this index.";
+    notes.push('<p class="metadata-status">' + status + '</p>');
+  }
+  if (paper.hasAbstract === false) notes.push('<p>No abstract was available in the metadata snapshot.</p>');
+  return '<div class="metadata-mentions">' + notes.join("") + '</div>';
+}
 function renderPapers() {
-  byId("paper-list").innerHTML = matches.slice(0,limit).map(items => {
-    const lead = items[0], paper = lead.paper, link = doiUrl(paper);
+  const records = matches.filter(result => result.items.length).length;
+  const counts = {all: matches.length, records, metadata: matches.length - records};
+  byId("evidence-filters").querySelectorAll("button").forEach(button => {
+    button.querySelector("span").textContent = num(counts[button.dataset.evidence]);
+    button.setAttribute("aria-pressed", String(button.dataset.evidence === evidenceFilter));
+  });
+  const results = evidenceFilter === "all" ? matches : matches.filter(r => Boolean(r.items.length) === (evidenceFilter === "records"));
+  byId("paper-list").innerHTML = results.slice(0,limit).map(result => {
+    const {id, paper, items} = result, lead = items[0], link = doiUrl(paper);
     const title = link ? '<a class="paper-title" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' +
       esc(paper.title) + ' ↗</a>' : '<span class="paper-title">' + esc(paper.title) + '</span>';
     const extra = items.length > 1 ? '<details><summary class="details-summary">More conditions from this paper (' +
       (items.length - 1) + ')</summary>' + items.slice(1).map(itemBlock).join("") + '</details>' : "";
-    return '<article class="paper-card"><div class="paper-head"><div><p class="paper-meta">' +
-      esc([paper.year,paper.doi].filter(Boolean).join("  /  ") || lead.recipe.paper) +
-      '</p>' + title + '</div><span class="match-label">' + (queryMode === "near" ? 'Best match ' + percent(lead.score) : 'Exact match') +
-      '</span></div>' + itemBlock(lead) + extra + '</article>';
-  }).join("") || '<p class="empty">No records match these conditions. Try removing a filter, choosing all stages, or ranking by similarity.</p>';
-  byId("more").hidden = matches.length <= limit;
+    let label = "Publication metadata";
+    if (lead) label = queryMode === "near" && result.coverage.total ? "Record similarity " + percent(lead.score) : "Extracted record";
+    const evidence = lead ? "records" : "metadata";
+    const mentionDetails = lead && result.metadataMatch && result.coverage.total
+      ? '<details><summary class="details-summary">Title and abstract evidence</summary>' + metadataNotes(result) + '</details>' : '';
+    return '<article class="paper-card" data-source-id="' + esc(id) + '" data-evidence="' + evidence + '"><div class="paper-head"><div><p class="paper-meta">' +
+      esc([paper.year,paper.type?.replaceAll("_"," "),paper.doi].filter(Boolean).join("  /  ") || id) +
+      '</p>' + title + '</div><span class="match-label">' + label + '</span></div>' +
+      (lead ? itemBlock(lead) + extra + mentionDetails : metadataNotes(result)) + '</article>';
+  }).join("") || '<p class="empty">No publications match this view. Try All results, a broader title search or fewer recipe filters.</p>';
+  byId("more").hidden = results.length <= limit;
 }
 function toggleComparison(id) {
   const existing = selected.findIndex(item => item.id === id);
@@ -204,13 +291,16 @@ function renderComparison() {
     head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
 function initRecipes(db) {
-  byId("recipe-metrics").innerHTML = metric(db.stats.papers,"papers") + metric(db.stats.runs,"indexed records");
-  initNumericFilter("temp", db.recipes);
-  initNumericFilter("time", db.recipes);
+  const catalogue = Object.values(window.CNT_METADATA_INDEX.papers);
+  const mentions = catalogue.flatMap(p => [p.mentions.title, p.mentions.abstract]);
+  const indexedValues = field => mentions.flatMap(m => m[field] ?? []);
+  byId("recipe-metrics").innerHTML = metric(catalogue.length,"publications") + metric(db.stats.papers,"papers with records") + metric(db.stats.runs,"extracted records");
+  initNumericFilter("temp", db.recipes, indexedValues("temp"));
+  initNumericFilter("time", db.recipes, indexedValues("time"));
   const cats = db.recipes.flatMap(r => r.catalysts);
-  options("metal-options",cats.map(c => (c.metals ?? []).join(" + ")));
-  options("support-options",cats.flatMap(c => c.supports ?? []));
-  options("feed-options",db.recipes.flatMap(r => r.stages.flatMap(s => s.feeds ?? [])));
+  options("metal-options",[...cats.map(c => (c.metals ?? []).join(" + ")), ...indexedValues("metals")]);
+  options("support-options",[...cats.flatMap(c => c.supports ?? []), ...indexedValues("supports")]);
+  options("feed-options",[...db.recipes.flatMap(r => r.stages.flatMap(s => s.feeds ?? [])), ...indexedValues("feeds")]);
   byId("recipe-form").addEventListener("submit", e => { e.preventDefault(); search(); });
   byId("preset").addEventListener("click", () => {
     byId("recipe-form").reset();
@@ -223,6 +313,13 @@ function initRecipes(db) {
     search();
   });
   byId("more").addEventListener("click", () => {limit += 8; renderPapers();});
+  byId("evidence-filters").addEventListener("click", e => {
+    const button = e.target.closest("button[data-evidence]");
+    if (!button) return;
+    evidenceFilter = button.dataset.evidence;
+    limit = 8;
+    renderPapers();
+  });
   byId("paper-list").addEventListener("click", e => {
     const btn = e.target.closest("[data-compare]");
     if (btn) toggleComparison(Number(btn.dataset.compare));
@@ -312,7 +409,7 @@ function changeView() {
   window.scrollTo(0, 0);
 }
 for (const [id,db,init] of [
-  ["recipes",window.CNT_RECIPE_INDEX,initRecipes],["temperature",window.CNT_TEMPERATURE,initTemperature],["walls",window.CNT_WALLS,initWalls]
+  ["recipes",window.CNT_METADATA_INDEX && window.CNT_RECIPE_INDEX,initRecipes],["temperature",window.CNT_TEMPERATURE,initTemperature],["walls",window.CNT_WALLS,initWalls]
 ]) {
   if (db) init(db);
   else byId(id).insertAdjacentHTML("afterbegin",'<p class="empty">A data file is missing. Extract the complete showcase folder and reopen index.html.</p>');

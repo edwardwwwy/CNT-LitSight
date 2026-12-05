@@ -7,6 +7,7 @@
   <title>Recipe explorer · CNT-LitSight</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="recipes.js"></script>
+  <script defer src="metadata.js"></script>
   <script defer src="temperature.js"></script>
   <script defer src="walls.js"></script>
   <script defer src="app.js"></script>
@@ -20,10 +21,11 @@
 <main>
 <noscript>Enable JavaScript to search recipes and explore model predictions. You can also view the figures and reproduction instructions in the project README.</noscript>
 <section id="recipes" class="view">
-  <div class="intro"><div><p class="overline">Extraction audit · 30 July 2026</p><h1>Recipe explorer</h1><p class="subtitle">Find papers that used a similar recipe and compare the nanotubes they reported.</p></div><div class="metrics" id="recipe-metrics"></div></div>
+  <div class="intro"><div><p class="overline">Literature collection · July 2026</p><h1>Recipe explorer</h1><p class="subtitle">Search the full bibliography for a recipe and compare experiments where detailed records are available.</p></div><div class="metrics" id="recipe-metrics"></div></div>
   <div class="workbench">
     <aside><form id="recipe-form" class="filter-card" autocomplete="off">
-      <h2>Recipe filters</h2>
+      <h2>Search the collection</h2>
+      <label for="publication">Title keywords or DOI</label><input id="publication" type="search">
       <label for="metals">Active metals</label><input id="metals" list="metal-options"><datalist id="metal-options"></datalist>
       <label for="support">Catalyst support</label><input id="support" list="support-options"><datalist id="support-options"></datalist>
       <label for="feed">Carbon feed</label><input id="feed" list="feed-options"><datalist id="feed-options"></datalist>
@@ -35,13 +37,19 @@
       <div class="form-foot"><button type="button" id="preset" class="text-button">Load example</button><button type="button" id="clear" class="text-button">Browse all records</button></div>
     </form></aside>
     <div class="results">
-      <div class="heading"><h2>Matching papers</h2><div class="result-tools"><p id="result-count" class="count" aria-live="polite"></p><button type="button" class="text-button" id="go-comparison" hidden>View comparison ↓</button></div></div>
+      <div class="heading"><h2>Matching publications</h2><div class="result-tools"><p id="result-count" class="count" aria-live="polite"></p><button type="button" class="text-button" id="go-comparison" hidden>View comparison ↓</button></div></div>
+      <div id="evidence-filters" class="evidence-filters" role="group" aria-label="Filter results by evidence">
+        <button type="button" data-evidence="all">All results <span></span></button>
+        <button type="button" data-evidence="records">With matching records <span></span></button>
+        <button type="button" data-evidence="metadata">Metadata only <span></span></button>
+      </div>
+      <p id="metadata-scope" class="scope-note" hidden>Record type and process stage require an extracted record. Choose All records and All stages to include publication metadata.</p>
       <div id="applied" class="applied"></div>
       <div id="paper-list"></div><button type="button" id="more" class="outline" hidden>Show more papers</button>
       <details class="method"><summary>How matching works</summary>
-        <p>Metals and support must come from the same catalyst entry. Feed, temperature and duration must come from the same process stage. Each numeric menu lists the six most frequent values first, ranked by the number of indexed records reporting that value.</p>
-        <p>Exact matches satisfy every selected field. Similarity search gives each field equal weight. For categories, the score is the number of shared values divided by the number of distinct values across both sets. Sequential and alternative feeds receive half that score. Numeric scores decline linearly to zero over a difference of 200 °C or 60 min. A missing value scores zero.</p>
-        <p>Papers are ranked by their best matching record and shown when its average score is at least 60%. The score measures agreement with your query. Follow the source references to check details shared across an experimental series.</p>
+        <p>Title keywords and DOI search apply to the full bibliography. For publication metadata, Exact match requires an explicit mention of every selected material and numeric value in the title or available abstract. Rank by similarity includes publications covering at least 60% of the selected recipe fields. Each field counts once, and a multi-metal field requires all the metals you enter. Cards show the source of each mention and identify unconfirmed fields. These mentions can refer to different processes.</p>
+        <p>For extracted records, metals and support must come from one catalyst entry. Feed, temperature and duration belong to one process stage. The numeric menus list the six values most frequent in extracted records first.</p>
+        <p>Exact record matches satisfy every selected field. For record similarity, each selected field carries equal weight. Categories use the fraction of distinct values shared. Sequential and alternative feeds receive half that score. Numeric scores decline linearly to zero over a difference of 200 °C or 60 min. Missing values score zero. A paper qualifies when its best record scores at least 60%. Each publication appears once, with matching extracted records shown in preference to metadata.</p>
       </details>
     </div>
   </div>

@@ -19,7 +19,70 @@ const page = vm.createContext({
 });
 vm.runInContext(readFileSync(path.join(showcase, "app.js"), "utf8"), page);
 vm.runInContext(readFileSync(path.join(showcase, "recipes.js"), "utf8"), page);
+vm.runInContext(readFileSync(path.join(showcase, "metadata.js"), "utf8"), page);
 const index = page.window.CNT_RECIPE_INDEX;
+const catalogue = page.window.CNT_METADATA_INDEX.papers;
+
+test("the complete catalogue links every publication and includes the extracted subset once", () => {
+  assert.equal(Object.keys(catalogue).length, 1487);
+  const extracted = new Set(index.recipes.map(row => row.paper));
+  assert.deepEqual(extracted, new Set(Object.keys(index.papers)));
+  assert.equal(extracted.size, 276);
+  assert.equal(index.recipes.reduce((runs, row) => runs + row.count, 0), 1718);
+  for (const id of extracted) assert.ok(catalogue[id], id);
+  const sourceLink = vm.runInContext("doiUrl", page);
+  for (const [id, publication] of Object.entries(catalogue)) {
+    assert.ok(publication.title.trim(), id);
+    assert.match(sourceLink(publication), /^https:\/\/(doi\.org\/10\.|openalex\.org\/W\d+)/, id);
+  }
+});
+
+test("a catalogue-only nickel paper retains title evidence without gaining an experimental run", () => {
+  const id = "LIT_54F61DEC2F1C7FEB";
+  assert.equal(index.papers[id], undefined);
+  const paper = catalogue[id];
+  assert.equal(paper.doi, "10.1007/s00339-006-3617-x");
+  assert.match(paper.title, /nickel\/yttria-stabilized zirconia/i);
+  assert.ok(paper.mentions.title.metals.includes("Ni"));
+  assert.ok(Object.values(paper.mentions.abstract ?? {}).every(terms => terms.length === 0));
+  assert.ok(page.matchesPublication(paper, id, "https://doi.org/10.1007/S00339-006-3617-X"));
+  assert.ok(page.matchesPublication(paper, id, "zirconia multi walled nickel"));
+  assert.ok(page.matchesPublication(paper, id, id));
+  assert.equal(page.matchesPublication(paper, id, "zirconia iridium"), false);
+});
+
+test("metadata mentions match materials but cannot establish an unreported process condition", () => {
+  const titleOnly = catalogue.LIT_54F61DEC2F1C7FEB;
+  const query = {
+    metals: new Set(["ni"]), supports: new Set(), feeds: new Set(),
+    temp: null, time: null, kind: "", role: "", mode: "exact",
+  };
+  assert.ok(page.matchesMetadata(titleOnly, query));
+  for (const field of [{ temp: 800 }, { time: 30 }, { role: "growth" }, { kind: "experiment" }]) {
+    for (const mode of ["exact", "near"]) {
+      assert.equal(page.matchesMetadata(titleOnly, { ...query, ...field, mode }), false);
+    }
+  }
+  const cobalt = catalogue.LIT_C796C90CE83D720F;
+  assert.ok(cobalt.mentions.title.metals.includes("Co"));
+  assert.ok(cobalt.mentions.title.feeds.includes("CH4"));
+  assert.ok(!cobalt.mentions.title.feeds.includes("CO"));
+});
+
+test("similarity can surface partial metadata support without treating unknown values as confirmed", () => {
+  const paper = {
+    mentions: { title: { metals: ["Co", "Mo"], supports: ["MgO"] }, abstract: { feeds: ["CH4"] } },
+  };
+  const query = {
+    metals: new Set(["co", "mo"]), supports: new Set(["mgo"]), feeds: new Set(["ch4"]),
+    temp: 900, time: 30, kind: "", role: "", mode: "near",
+  };
+  // Three of the five requested fields are mentioned, possibly in different passages.
+  assert.ok(page.matchesMetadata(paper, query));
+  assert.equal(page.matchesMetadata(paper, { ...query, mode: "exact" }), false);
+  assert.equal(page.matchesMetadata(paper, { ...query, metals: new Set(["co", "fe"]) }), false);
+  assert.equal(page.matchesMetadata(paper, { ...query, role: "growth" }), false);
+});
 
 function exact(recipe, { metals = [], supports = [], feeds = [], temp = null, time = null }) {
   return page.bestStageMatch(recipe, {
